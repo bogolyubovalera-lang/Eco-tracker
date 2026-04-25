@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=yes">
+    <title>Неделя без отходов | Трекер экопривычек</title>
+    <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #f0f7e8;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+            padding: 20px 12px 40px;
+            color: #1e3a2f;
+        }
+
+        .app-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 32px;
+            box-shadow: 0 8px 24px rgba(0, 32, 0, 0.08);
+            overflow: hidden;
+            padding: 20px 16px 32px;
+        }
+
+        /* шапка */
+        .header {
+            text-align: center;
+            margin-bottom: 24px;
+            border-bottom: 2px solid #d0ebc0;
+            padding-bottom: 16px;
+        }
+        .header h1 {
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: #2b6e3c;
+            letter-spacing: -0.3px;
+        }
+        .header p {
+            font-size: 0.85rem;
+            color: #4c6a4a;
+            margin-top: 6px;
+        }
+
+        /* прогресс-бар и ачивки */
+        .progress-section {
+            background: #eaf6e3;
+            border-radius: 28px;
+            padding: 16px 18px;
+            margin-bottom: 24px;
+        }
+        .overall-progress-text {
+            font-weight: 600;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .progress-bar-container {
+            background-color: #d0e2c2;
+            border-radius: 30px;
+            height: 12px;
+            overflow: hidden;
+            margin: 8px 0 12px;
+        }
+        .progress-bar-fill {
+            background-color: #2e7d48;
+            width: 0%;
+            height: 100%;
+            border-radius: 30px;
+            transition: width 0.2s ease;
+        }
+        .percentage-value {
+            font-weight: 700;
+            color: #236b3c;
+        }
+        .completed-achievements {
+            margin-top: 16px;
+        }
+        .completed-title {
+            font-weight: 600;
+            font-size: 0.9rem;
+            margin-bottom: 8px;
+            color: #2c5e2a;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .achievements-badge-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .achievement-badge {
+            background: white;
+            border-radius: 40px;
+            padding: 6px 14px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            border: 1px solid #cbe5bc;
+        }
+
+        /* таблица */
+        .table-wrapper {
+            overflow-x: auto;
+            margin: 20px 0 24px;
+            border-radius: 20px;
+            border: 1px solid #ddecd4;
+            background: #fff;
+            -webkit-overflow-scrolling: touch;
+        }
+        .eco-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+            min-width: 560px;
+        }
+        .eco-table th, .eco-table td {
+            border-bottom: 1px solid #e2f0da;
+            border-right: 1px solid #eef5e8;
+            padding: 10px 6px;
+            vertical-align: middle;
+        }
+        .eco-table th {
+            background-color: #f4fbf0;
+            font-weight: 600;
+            color: #2a6236;
+            font-size: 0.8rem;
+            text-align: center;
+        }
+        /* фиксируем первую колонку - компактная */
+        .eco-table th:first-child,
+        .eco-table td:first-child {
+            position: sticky;
+            left: 0;
+            background-color: #ffffff;
+            font-weight: 600;
+            text-align: left;
+            z-index: 2;
+            box-shadow: 2px 0 5px -2px rgba(0,0,0,0.05);
+            max-width: 140px;
+            min-width: 110px;
+            word-break: break-word;
+        }
+        .eco-table th:first-child {
+            background-color: #f4fbf0;
+            z-index: 3;
+        }
+        /* стили для первой колонки: иконка + текст */
+        .habit-cell-with-icon {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .habit-icon {
+            font-size: 1.2rem;
+            flex-shrink: 0;
+        }
+        .habit-name {
+            font-weight: 600;
+            font-size: 0.85rem;
+            line-height: 1.2;
+        }
+        .habit-description {
+            font-size: 0.65rem;
+            font-weight: normal;
+            color: #5f7c56;
+            display: block;
+            margin-top: 2px;
+            line-height: 1.3;
+        }
+        /* ячейки с кружками */
+        .habit-cell {
+            text-align: center;
+            cursor: pointer;
+            padding: 8px 4px;
+        }
+        .check-circle {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background-color: #eef3e7;
+            font-size: 1.2rem;
+            transition: 0.1s ease;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+        .habit-cell.completed .check-circle {
+            background-color: #c8e6b5;
+        }
+        /* дневной прогресс (вторая строка заголовка) */
+        .daily-progress-cell {
+            background-color: #f9fef2;
+            font-size: 0.7rem;
+            font-weight: 500;
+            text-align: center;
+            padding: 6px 4px;
+        }
+        .daily-progress-bar {
+            width: 100%;
+            background-color: #e2efd8;
+            border-radius: 12px;
+            height: 5px;
+            overflow: hidden;
+            margin-top: 4px;
+        }
+        .daily-progress-fill {
+            background-color: #4c9f6e;
+            height: 100%;
+            width: 0%;
+            border-radius: 12px;
+        }
+        .daily-stats {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+        }
+
+        /* статистика - сетка */
+        .stats-panel {
+            background: #f9fef5;
+            border-radius: 24px;
+            padding: 16px 18px;
+            margin: 16px 0 24px;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            border: 1px solid #d8eace;
+        }
+        .stat-card {
+            text-align: center;
+        }
+        .stat-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #588157;
+        }
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: #2b6e3c;
+            line-height: 1.2;
+        }
+        .best-day {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-top: 4px;
+        }
+
+        .btn-export {
+            background: #2e7d48;
+            border: none;
+            padding: 12px 24px;
+            font-size: 1rem;
+            font-weight: 600;
+            border-radius: 60px;
+            color: white;
+            width: 100%;
+            cursor: pointer;
+            transition: 0.2s;
+            margin: 8px 0 20px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+        }
+        .btn-export:hover {
+            background: #1e5936;
+            transform: scale(0.98);
+        }
+
+        .tips-section {
+            background: #f4fae9;
+            border-radius: 24px;
+            padding: 16px 18px;
+            margin: 20px 0 24px;
+        }
+        .tips-title {
+            font-weight: 700;
+            margin-bottom: 12px;
+            font-size: 1rem;
+            display: flex;
+            gap: 8px;
+        }
+        .tips-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .tips-list li {
+            font-size: 0.85rem;
+            display: flex;
+            gap: 10px;
+            align-items: baseline;
+        }
+        .tips-list li::before {
+            content: "🌱";
+            font-size: 1rem;
+        }
+
+        /* доступные ачивки (только неполученные) */
+        .all-achievements {
+            margin-top: 20px;
+            background: #f9fbf6;
+            border-radius: 24px;
+            padding: 16px;
+            opacity: 0.75;
+            border: 1px solid #dcf0ce;
+        }
+        .all-achievements h4 {
+            font-size: 0.85rem;
+            margin-bottom: 12px;
+            color: #4f6b46;
+        }
+        .badge-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .badge-muted {
+            background: #eef3e7;
+            padding: 5px 12px;
+            border-radius: 32px;
+            font-size: 0.8rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: #5c7c53;
+        }
+        footer {
+            text-align: center;
+            font-size: 0.7rem;
+            margin-top: 24px;
+            color: #86a788;
+        }
+
+        /* мобильная адаптация */
+        @media (max-width: 640px) {
+            body {
+                padding: 12px 8px;
+            }
+            .app-container {
+                padding: 16px 12px;
+            }
+            .eco-table {
+                min-width: 520px;
+                font-size: 0.75rem;
+            }
+            .eco-table th, .eco-table td {
+                padding: 8px 4px;
+            }
+            .eco-table th:first-child,
+            .eco-table td:first-child {
+                min-width: 100px;
+                max-width: 120px;
+            }
+            .habit-name {
+                font-size: 0.75rem;
+            }
+            .habit-description {
+                font-size: 0.6rem;
+            }
+            .habit-icon {
+                font-size: 1rem;
+            }
+            .check-circle {
+                width: 30px;
+                height: 30px;
+                font-size: 1rem;
+            }
+            .stats-panel {
+                gap: 12px;
+                padding: 12px;
+            }
+            .stat-value {
+                font-size: 1.3rem;
+            }
+            .daily-progress-cell {
+                font-size: 0.65rem;
+                padding: 4px 2px;
+            }
+        }
+        @media (max-width: 480px) {
+            .eco-table {
+                min-width: 500px;
+            }
+            .stats-panel {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 16px;
+            }
+            .stat-card {
+                text-align: left;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="app-container" id="appContainer">
+    <div class="header">
+        <h1>🌿 Неделя без отходов</h1>
+        <p>Акция с 1 по 7 сентября • Трекер привычек</p>
+    </div>
+
+    <div class="progress-section">
+        <div class="overall-progress-text">
+            <span>🌍 Общий прогресс</span>
+            <span class="percentage-value" id="overallPercent">0%</span>
+        </div>
+        <div class="progress-bar-container">
+            <div class="progress-bar-fill" id="overallProgressFill" style="width: 0%;"></div>
+        </div>
+        <div id="overallProgressDetail" style="font-size: 0.85rem; color: #456e3a;">0 из 56 привычек выполнено</div>
+        
+        <div class="completed-achievements">
+            <div class="completed-title">🏆 Заработанные ачивки</div>
+            <div id="completedAchievementsList" class="achievements-badge-list">
+                <span style="color: #95a78d;">✨ Пока нет...</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="table-wrapper">
+        <table class="eco-table" id="habitsTable">
+            <thead id="tableHeader"></thead>
+            <tbody id="tableBody"></tbody>
+        </table>
+    </div>
+
+    <div class="stats-panel">
+        <div class="stat-card">
+            <div class="stat-label">✅ Выполнено задач</div>
+            <div class="stat-value" id="completedTasks">0</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">🌱 Экоэффективность</div>
+            <div class="stat-value" id="efficiency">0%</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">📊 Активность</div>
+            <div class="stat-value" id="activity">0/56</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">🏅 Лучший день</div>
+            <div class="stat-value best-day" id="bestDay">—</div>
+        </div>
+    </div>
+
+    <button class="btn-export" id="exportBtn">📸 Завершить акцию (скриншот JPG)</button>
+
+    <div class="tips-section">
+        <div class="tips-title">💡 Советы для участников</div>
+        <ul class="tips-list">
+            <li>Начните с малого — Необязательно выполнять все привычки сразу. Начните с 2-3 самых простых для вас.</li>
+            <li>Делитесь опытом — Расскажите коллегам о своих успехах и вдохновите их на участие в акции.</li>
+            <li>Фиксируйте прогресс — Отмечайте свои достижения каждый день, чтобы видеть реальный результат.</li>
+            <li>Ставьте цели — Попробуйте достичь 70% выполнения к концу недели — это отличный результат!</li>
+        </ul>
+    </div>
+
+    <div class="all-achievements" id="allAchievementsContainer">
+        <h4>✨ Доступные достижения</h4>
+        <div class="badge-grid" id="allAchievementsStatic"></div>
+    </div>
+    <footer>♻️ Каждое действие имеет значение — меняйте привычки сегодня</footer>
+</div>
+
+<script>
+    // ---------- Данные ----------
+    const HABITS = [
+        { name: "Многоразовая сумка", desc: "Использовал многоразовую сумку вместо пластиковой", icon: "🛍️" },
+        { name: "Своя бутылка", desc: "Носил с собой многоразовую бутылку для воды", icon: "💧" },
+        { name: "Отказ от пластика", desc: "Избегал одноразовых пластиковых изделий", icon: "🚫🥤" },
+        { name: "Свой контейнер", desc: "Использовал свой контейнер для еды", icon: "🍱" },
+        { name: "Раздельный сбор", desc: "Сортировал отходы для переработки", icon: "♻️" },
+        { name: "Без пищевых отходов", desc: "Не выбрасывал еду", icon: "🍽️" },
+        { name: "Ремонт и повторное использование", desc: "Починил вещь вместо покупки новой", icon: "🔧" },
+        { name: "Экотранспорт", desc: "Использовал общественный транспорт, велосипед или ходил пешком", icon: "🚲" }
+    ];
+    const DAYS = ["ПН", "ВТ", "СР", "ЧТ", "ПТ", "СБ", "ВС"];
+    const TOTAL_CELLS = HABITS.length * DAYS.length;
+
+    // Ачивки
+    const ACHIEVEMENTS = [
+        { id: "perfect_day", name: "Идеальный день", emoji: "🌟", condition: (cells) => {
+            for (let day = 0; day < DAYS.length; day++) {
+                let allDone = true;
+                for (let h = 0; h < HABITS.length; h++) {
+                    if (!cells[h][day]) { allDone = false; break; }
+                }
+                if (allDone) return true;
+            }
+            return false;
+        } },
+        { id: "plastic_free_week", name: "Неделя без пластика", emoji: "🚫🥤", condition: (cells) => {
+            const plasticIdx = 2;
+            for (let day = 0; day < DAYS.length; day++) {
+                if (!cells[plasticIdx][day]) return false;
+            }
+            return true;
+        } },
+        { id: "champion", name: "Чемпион", emoji: "🏆", condition: (cells) => {
+            let completed = countCompleted(cells);
+            return completed >= Math.ceil(TOTAL_CELLS * 0.8);
+        } },
+        { id: "green_transport", name: "Зелёный транспорт", emoji: "🚲", condition: (cells) => {
+            const transportIdx = 7;
+            let count = 0;
+            for (let day = 0; day < DAYS.length; day++) {
+                if (cells[transportIdx][day]) count++;
+            }
+            return count >= 6;
+        } },
+        { id: "eco_warrior", name: "Эковоин", emoji: "🎖️", condition: (cells) => {
+            let completed = countCompleted(cells);
+            return completed >= TOTAL_CELLS * 0.5;
+        } },
+        { id: "consistency", name: "Постоянство", emoji: "🔄", condition: (cells) => {
+            for (let h = 0; h < HABITS.length; h++) {
+                let maxStreak = 0, current = 0;
+                for (let day = 0; day < DAYS.length; day++) {
+                    if (cells[h][day]) {
+                        current++;
+                        maxStreak = Math.max(maxStreak, current);
+                    } else {
+                        current = 0;
+                    }
+                }
+                if (maxStreak >= 5) return true;
+            }
+            return false;
+        } },
+        { id: "recycling_master", name: "Мастер переработки", emoji: "♻️", condition: (cells) => {
+            const recycleIdx = 4;
+            for (let day = 0; day < DAYS.length; day++) {
+                if (!cells[recycleIdx][day]) return false;
+            }
+            return true;
+        } },
+        { id: "water_keeper", name: "Хранитель воды", emoji: "💧", condition: (cells) => {
+            const bottleIdx = 1;
+            let count = 0;
+            for (let day = 0; day < DAYS.length; day++) {
+                if (cells[bottleIdx][day]) count++;
+            }
+            return count >= 5;
+        } }
+    ];
+
+    function countCompleted(cells) {
+        let total = 0;
+        for (let h = 0; h < HABITS.length; h++) {
+            for (let d = 0; d < DAYS.length; d++) {
+                if (cells[h][d]) total++;
+            }
+        }
+        return total;
+    }
+
+    function getDailyTotals(cells) {
+        const daily = new Array(DAYS.length).fill(0);
+        for (let day = 0; day < DAYS.length; day++) {
+            let sum = 0;
+            for (let h = 0; h < HABITS.length; h++) {
+                if (cells[h][day]) sum++;
+            }
+            daily[day] = sum;
+        }
+        return daily;
+    }
+
+    function getBestDay(cells) {
+        let dayScores = new Array(DAYS.length).fill(0);
+        for (let day = 0; day < DAYS.length; day++) {
+            for (let h = 0; h < HABITS.length; h++) {
+                if (cells[h][day]) dayScores[day]++;
+            }
+        }
+        let maxVal = -1, bestIdx = 0;
+        for (let i = 0; i < dayScores.length; i++) {
+            if (dayScores[i] > maxVal) {
+                maxVal = dayScores[i];
+                bestIdx = i;
+            }
+        }
+        return DAYS[bestIdx];
+    }
+
+    function getCurrentAchievementsStatus(cells) {
+        const status = {};
+        for (const ach of ACHIEVEMENTS) {
+            status[ach.id] = ach.condition(cells);
+        }
+        return status;
+    }
+
+    let cellsState = Array(HABITS.length).fill().map(() => Array(DAYS.length).fill(false));
+    let completedOrder = [];
+
+    function persistData() {
+        try {
+            localStorage.setItem("habitCells", JSON.stringify(cellsState));
+            localStorage.setItem("achievementOrder", JSON.stringify(completedOrder));
+        } catch(e) { console.warn("localStorage недоступен"); }
+    }
+
+    function loadData() {
+        try {
+            const savedCells = localStorage.getItem("habitCells");
+            if (savedCells) {
+                const parsed = JSON.parse(savedCells);
+                if (parsed && parsed.length === HABITS.length) {
+                    cellsState = parsed;
+                }
+            }
+            const savedOrder = localStorage.getItem("achievementOrder");
+            if (savedOrder) {
+                const orderArr = JSON.parse(savedOrder);
+                if (Array.isArray(orderArr)) completedOrder = orderArr;
+            }
+        } catch(e) { console.warn("ошибка загрузки"); }
+        for (let i = 0; i < HABITS.length; i++) {
+            if (!cellsState[i] || cellsState[i].length !== DAYS.length) {
+                cellsState[i] = Array(DAYS.length).fill(false);
+            }
+        }
+        syncAchievementOrder();
+    }
+
+    function syncAchievementOrder() {
+        const currentStatus = getCurrentAchievementsStatus(cellsState);
+        const currentlyCompletedIds = Object.keys(currentStatus).filter(id => currentStatus[id] === true);
+        let newOrder = completedOrder.filter(id => currentlyCompletedIds.includes(id));
+        for (const ach of ACHIEVEMENTS) {
+            if (currentlyCompletedIds.includes(ach.id) && !newOrder.includes(ach.id)) {
+                newOrder.push(ach.id);
+            }
+        }
+        completedOrder = newOrder;
+        persistData();
+    }
+
+    function renderTable() {
+        const dailyTotals = getDailyTotals(cellsState);
+        // Заголовок: первая строка - дни
+        let headerHtml = `<tr><th>Экопривычка</th>`;
+        for (let d of DAYS) {
+            headerHtml += `<th>${d}</th>`;
+        }
+        headerHtml += `</tr><tr><th class="daily-progress-cell">Выполнено / всего</th>`;
+        for (let dayIdx = 0; dayIdx < DAYS.length; dayIdx++) {
+            const completedCount = dailyTotals[dayIdx];
+            const percent = (completedCount / HABITS.length) * 100;
+            headerHtml += `<th class="daily-progress-cell">
+                <div class="daily-stats">
+                    <span>${completedCount}/${HABITS.length}</span>
+                    <div class="daily-progress-bar">
+                        <div class="daily-progress-fill" style="width: ${percent}%;"></div>
+                    </div>
+                </div>
+            </th>`;
+        }
+        headerHtml += `</tr>`;
+        document.getElementById("tableHeader").innerHTML = headerHtml;
+
+        let bodyHtml = "<tbody>";
+        for (let h = 0; h < HABITS.length; h++) {
+            bodyHtml += `<tr>`;
+            bodyHtml += `<td>
+                <div class="habit-cell-with-icon">
+                    <span class="habit-icon">${HABITS[h].icon}</span>
+                    <div>
+                        <div class="habit-name">${HABITS[h].name}</div>
+                        <div class="habit-description">${HABITS[h].desc}</div>
+                    </div>
+                </div>
+            </td>`;
+            for (let d = 0; d < DAYS.length; d++) {
+                const isCompleted = cellsState[h][d];
+                const completedClass = isCompleted ? "completed" : "";
+                bodyHtml += `<td class="habit-cell ${completedClass}" data-habit="${h}" data-day="${d}">
+                    <div class="check-circle">${isCompleted ? "✅" : "◻️"}</div>
+                </td>`;
+            }
+            bodyHtml += `</tr>`;
+        }
+        bodyHtml += "</tbody>";
+        document.getElementById("tableBody").innerHTML = bodyHtml;
+        attachCellEvents();
+    }
+
+    function attachCellEvents() {
+        const cells = document.querySelectorAll("#habitsTable .habit-cell");
+        cells.forEach(cell => {
+            cell.removeEventListener("click", cellClickHandler);
+            cell.addEventListener("click", cellClickHandler);
+        });
+    }
+
+    function cellClickHandler(e) {
+        const td = e.currentTarget;
+        const habitIdx = parseInt(td.getAttribute("data-habit"));
+        const dayIdx = parseInt(td.getAttribute("data-day"));
+        if (isNaN(habitIdx) || isNaN(dayIdx)) return;
+        cellsState[habitIdx][dayIdx] = !cellsState[habitIdx][dayIdx];
+        syncAchievementOrder();
+        persistData();
+        renderAll();
+    }
+
+    function updateProgressAndStats() {
+        const totalCompleted = countCompleted(cellsState);
+        const percentTotal = Math.round((totalCompleted / TOTAL_CELLS) * 100);
+        const bestDay = getBestDay(cellsState);
+        
+        document.getElementById("overallProgressFill").style.width = `${percentTotal}%`;
+        document.getElementById("overallPercent").innerText = `${percentTotal}%`;
+        document.getElementById("overallProgressDetail").innerText = `${totalCompleted} из ${TOTAL_CELLS} привычек выполнено`;
+        document.getElementById("completedTasks").innerText = totalCompleted;
+        document.getElementById("efficiency").innerText = `${percentTotal}%`;
+        document.getElementById("activity").innerText = `${totalCompleted}/${TOTAL_CELLS}`;
+        document.getElementById("bestDay").innerText = bestDay;
+    }
+
+    function renderCompletedAchievements() {
+        const container = document.getElementById("completedAchievementsList");
+        if (!completedOrder.length) {
+            container.innerHTML = '<span style="color: #95a78d;">✨ Пока нет ачивок, отмечайте привычки!</span>';
+            return;
+        }
+        const achMap = Object.fromEntries(ACHIEVEMENTS.map(a => [a.id, a]));
+        let html = '';
+        for (let id of completedOrder) {
+            const ach = achMap[id];
+            if (ach) {
+                html += `<div class="achievement-badge"><span>${ach.emoji}</span><span>${ach.name}</span></div>`;
+            }
+        }
+        container.innerHTML = html;
+    }
+
+    function renderAllAchievementsMuted() {
+        const container = document.getElementById("allAchievementsStatic");
+        const earnedIds = new Set(completedOrder);
+        const availableAchs = ACHIEVEMENTS.filter(ach => !earnedIds.has(ach.id));
+        let html = '';
+        for (let ach of availableAchs) {
+            html += `<div class="badge-muted"><span>${ach.emoji}</span> ${ach.name}</div>`;
+        }
+        if (availableAchs.length === 0) {
+            html = '<span style="color: #95a78d;">🌟 Все достижения получены!</span>';
+        }
+        container.innerHTML = html;
+    }
+
+    function renderAll() {
+        renderTable();
+        updateProgressAndStats();
+        renderCompletedAchievements();
+        renderAllAchievementsMuted();
+    }
+
+    async function takeScreenshot() {
+        const element = document.getElementById("appContainer");
+        if (!element) return;
+        try {
+            const canvas = await html2canvas(element, {
+                scale: 2,
+                backgroundColor: "#ffffff",
+                logging: false,
+            });
+            const link = document.createElement("a");
+            const date = new Date().toISOString().slice(0,19).replace(/:/g, '-');
+            link.download = `eco_habits_${date}.jpg`;
+            link.href = canvas.toDataURL("image/jpeg", 0.95);
+            link.click();
+        } catch (err) {
+            console.error("Ошибка скриншота:", err);
+            alert("Не удалось создать скриншот, но вы можете сделать фото экрана вручную.");
+        }
+    }
+
+    function init() {
+        loadData();
+        renderAll();
+        const exportBtn = document.getElementById("exportBtn");
+        if (exportBtn) exportBtn.addEventListener("click", takeScreenshot);
+    }
+
+    init();
+</script>
+</body>
+</html>
